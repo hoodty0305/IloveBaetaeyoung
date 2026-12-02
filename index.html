@@ -1,0 +1,1631 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>배태영 코디하기 | 3D Fashion Styling Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #111318;
+    }
+    #canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 9999px;
+    }
+    .glass-panel {
+      background: rgba(20, 23, 31, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .glass-card:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .glass-card.active {
+      background: rgba(99, 102, 241, 0.22);
+      border-color: #818cf8;
+      box-shadow: 0 0 18px rgba(99, 102, 241, 0.28);
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-slate-100 flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- 상단 헤더 -->
+  <header class="z-30 h-14 md:h-16 px-3 md:px-6 flex items-center justify-between glass-panel border-b border-white/10 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center font-black text-white text-sm md:text-base shadow-lg">
+        배
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-extrabold text-base md:text-lg tracking-tight text-white">배태영 코디하기</h1>
+          <span class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">3D STUDIO</span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden md:block">360° 리얼 텍스처 핏 시뮬레이터 · 드래그 회전 / 핀치·스크롤 줌</p>
+      </div>
+    </div>
+
+    <!-- 상단 퀵 액션 버튼들 -->
+    <div class="flex items-center gap-1.5 md:gap-2">
+      <!-- 배경 테마 전환 -->
+      <div class="hidden lg:flex items-center bg-white/5 rounded-xl p-1 border border-white/10 mr-1">
+        <button onclick="setStageTheme('classroom')" id="bg-btn-classroom" class="bg-theme-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-600 text-white transition">교실 무드</button>
+        <button onclick="setStageTheme('studio')" id="bg-btn-studio" class="bg-theme-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition">화이트 룩북</button>
+        <button onclick="setStageTheme('street')" id="bg-btn-street" class="bg-theme-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition">다크 스트릿</button>
+      </div>
+
+      <button onclick="randomizeOutfit()" title="랜덤 코디 뽑기" class="px-2.5 py-2 md:px-3.5 md:py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        <span class="hidden sm:inline">랜덤 코디</span>
+      </button>
+
+      <button onclick="toggleAutoRotate()" id="btn-rotate" title="360도 자동 회전" class="p-2 md:px-3 md:py-2 rounded-xl glass-card text-xs font-semibold flex items-center gap-1.5 text-slate-200 active:scale-95">
+        <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 3v5h-5"/></svg>
+        <span class="hidden md:inline">턴테이블</span>
+      </button>
+
+      <button onclick="resetCamera()" title="정면 시점 초기화" class="p-2 md:px-3 md:py-2 rounded-xl glass-card text-xs font-semibold flex items-center gap-1.5 text-slate-200 active:scale-95">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+        <span class="hidden md:inline">정면</span>
+      </button>
+
+      <button onclick="captureLookbook()" title="코디 이미지 저장" class="px-2.5 py-2 md:px-3.5 md:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="hidden sm:inline">화보 저장</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 영역: 좌측/상단 3D 뷰포트 + 우측/하단 스타일링 컨트롤 패널 -->
+  <main class="flex-1 flex flex-col md:flex-row relative overflow-hidden">
+
+    <!-- 3D 뷰포트 영역 -->
+    <section class="relative flex-1 h-[54%] md:h-full w-full overflow-hidden" id="viewport-wrapper">
+      <div id="canvas-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+      <!-- 좌측 상단 현재 착장 요약 뱃지 & 모바일 배경 전환 -->
+      <div class="absolute top-3 left-3 z-20 flex flex-col gap-2 pointer-events-none">
+        <div class="glass-panel rounded-2xl px-3.5 py-2.5 max-w-[230px] sm:max-w-xs pointer-events-auto shadow-xl">
+          <div class="flex items-center gap-2 mb-1">
+            <img id="ref-avatar-thumb" src="media-81AC0CCE-C4EB-44BA-BE30-A4031454A24E.png" alt="배태영 원본" onerror="this.style.display='none'" class="w-7 h-7 rounded-full object-cover object-top border border-indigo-400/60" />
+            <div>
+              <p class="text-xs font-bold text-white leading-tight">모델: 배태영 (178cm / 핏 마네킹)</p>
+              <p id="outfit-summary-text" class="text-[11px] text-indigo-300 font-medium truncate">케이블 니트 · 커브드 팬츠</p>
+            </div>
+          </div>
+          <!-- 모바일/태블릿용 배경 전환 버튼 -->
+          <div class="flex lg:hidden items-center gap-1 mt-2 pt-2 border-t border-white/10">
+            <button onclick="setStageTheme('classroom')" class="flex-1 py-1 rounded-lg text-[10px] font-semibold bg-white/10 hover:bg-indigo-600 text-white">교실</button>
+            <button onclick="setStageTheme('studio')" class="flex-1 py-1 rounded-lg text-[10px] font-semibold bg-white/10 hover:bg-indigo-600 text-white">스튜디오</button>
+            <button onclick="setStageTheme('street')" class="flex-1 py-1 rounded-lg text-[10px] font-semibold bg-white/10 hover:bg-indigo-600 text-white">스트릿</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 우측 상단 뷰 앵글 퀵 버튼 (전신 / 상체 / 하체) -->
+      <div class="absolute top-3 right-3 z-20 flex flex-col gap-1.5">
+        <button onclick="focusCamera('full')" class="glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-200 hover:bg-indigo-600/60 transition shadow">전신 핏</button>
+        <button onclick="focusCamera('top')" class="glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-200 hover:bg-indigo-600/60 transition shadow">상의/얼굴</button>
+        <button onclick="focusCamera('bottom')" class="glass-panel px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-200 hover:bg-indigo-600/60 transition shadow">바지/신발</button>
+      </div>
+
+      <!-- 하단 안내 토스트 -->
+      <div id="toast-msg" class="opacity-0 pointer-events-none transition-opacity duration-300 absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-slate-900/95 border border-indigo-500/50 text-white px-4 py-2 rounded-full text-xs font-semibold shadow-2xl">
+        코디가 적용되었습니다!
+      </div>
+    </section>
+
+    <!-- 우측(데스크탑) / 하단(모바일·아이패드) 스타일링 패널 -->
+    <aside class="z-20 w-full md:w-[390px] lg:w-[430px] h-[46%] md:h-full glass-panel border-t md:border-t-0 md:border-l border-white/10 flex flex-col shrink-0 shadow-2xl">
+
+      <!-- 카테고리 탭 네비게이션 -->
+      <nav class="flex items-center border-b border-white/10 px-2 pt-2 gap-1 overflow-x-auto shrink-0">
+        <button onclick="switchTab('tops')" id="tab-tops" class="tab-btn active flex-1 py-2.5 px-2 rounded-t-xl text-xs font-bold border-b-2 border-indigo-400 text-white bg-white/5 whitespace-nowrap">
+          상의 (Top)
+        </button>
+        <button onclick="switchTab('inner')" id="tab-inner" class="tab-btn flex-1 py-2.5 px-2 rounded-t-xl text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">
+          이너 레이어드
+        </button>
+        <button onclick="switchTab('bottoms')" id="tab-bottoms" class="tab-btn flex-1 py-2.5 px-2 rounded-t-xl text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">
+          하의 핏 (Pants)
+        </button>
+        <button onclick="switchTab('shoes')" id="tab-shoes" class="tab-btn flex-1 py-2.5 px-2 rounded-t-xl text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">
+          신발
+        </button>
+        <button onclick="switchTab('presets')" id="tab-presets" class="tab-btn flex-1 py-2.5 px-2 rounded-t-xl text-xs font-bold border-b-2 border-transparent text-amber-300 hover:text-amber-200 whitespace-nowrap">
+          추천룩 ✨
+        </button>
+      </nav>
+
+      <!-- 패널 내부 스크롤 콘텐츠 -->
+      <div class="flex-1 overflow-y-auto p-3.5 md:p-5 space-y-5" id="panel-content">
+
+        <!-- 1. 상의 탭 -->
+        <div id="section-tops" class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">상의 종류 선택</span>
+              <span id="current-top-label" class="text-xs font-semibold text-indigo-400">크루넥 케이블 니트</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-2" id="top-style-grid"></div>
+          </div>
+
+          <!-- 상의 원단 질감 선택 -->
+          <div>
+            <span class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">리얼 원단 질감 (PBR 텍스처)</span>
+            <div class="grid grid-cols-3 gap-1.5" id="top-fabric-grid"></div>
+          </div>
+
+          <!-- 상의 핏/기장 미세 조절 -->
+          <div class="glass-card rounded-2xl p-3 space-y-2.5">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-semibold text-slate-200">상의 오버핏 볼륨감</span>
+              <span id="top-fit-val" class="text-xs font-bold text-indigo-400">레귤러 오버핏 (1.0x)</span>
+            </div>
+            <input type="range" id="top-fit-slider" min="0.92" max="1.16" step="0.02" value="1.02" oninput="updateTopFitScale(this.value)" class="w-full accent-indigo-500 h-1.5 bg-white/10 rounded-lg cursor-pointer" />
+          </div>
+
+          <!-- 상의 컬러 팔레트 -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">상의 컬러 선택</span>
+              <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer bg-white/5 px-2.5 py-1 rounded-full border border-white/10">
+                <span>커스텀</span>
+                <input type="color" id="top-color-picker" value="#ece8df" onchange="setPartColor('top', this.value)" class="w-5 h-5 rounded-full cursor-pointer" />
+              </label>
+            </div>
+            <div class="grid grid-cols-7 gap-2" id="top-color-grid"></div>
+          </div>
+        </div>
+
+        <!-- 2. 이너 레이어드 탭 -->
+        <div id="section-inner" class="hidden space-y-4">
+          <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white">레이어드 이너티 착용</h3>
+              <p class="text-xs text-slate-400">니트·맨투맨·후드티 밑단 아래로 흰티 레이어드</p>
+            </div>
+            <button id="inner-toggle-btn" onclick="toggleInnerTee()" class="w-14 h-8 rounded-full bg-indigo-600 relative transition-colors p-1">
+              <span id="inner-toggle-knob" class="block w-6 h-6 rounded-full bg-white shadow transform translate-x-6 transition-transform"></span>
+            </button>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-slate-200">밑단 노출 기장 조절</span>
+              <span id="inner-length-label" class="text-xs font-bold text-indigo-400">표준 레이어드 (+4cm)</span>
+            </div>
+            <input type="range" id="inner-length-slider" min="0.01" max="0.11" step="0.01" value="0.055" oninput="updateInnerLength(this.value)" class="w-full accent-indigo-500 h-1.5 bg-white/10 rounded-lg cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">이너티 컬러</span>
+              <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer bg-white/5 px-2.5 py-1 rounded-full border border-white/10">
+                <span>직접 선택</span>
+                <input type="color" id="inner-color-picker" value="#f8fafc" onchange="setPartColor('inner', this.value)" class="w-5 h-5 rounded-full cursor-pointer" />
+              </label>
+            </div>
+            <div class="grid grid-cols-7 gap-2" id="inner-color-grid"></div>
+          </div>
+        </div>
+
+        <!-- 3. 하의 핏 탭 -->
+        <div id="section-bottoms" class="hidden space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">하의 실루엣 / 핏 선택</span>
+              <span id="current-bottom-label" class="text-xs font-semibold text-indigo-400">커브드 벌룬 팬츠</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2" id="bottom-style-grid"></div>
+          </div>
+
+          <!-- 하의 원단 질감 -->
+          <div>
+            <span class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">팬츠 소재 질감</span>
+            <div class="grid grid-cols-3 gap-1.5" id="bottom-fabric-grid"></div>
+          </div>
+
+          <!-- 바지 통 너비 슬라이더 -->
+          <div class="glass-card rounded-2xl p-3 space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-semibold text-slate-200">바지 통(와이드) 볼륨 조절</span>
+              <span id="bottom-width-val" class="text-xs font-bold text-indigo-400">기본 핏 (1.0x)</span>
+            </div>
+            <input type="range" id="bottom-width-slider" min="0.85" max="1.25" step="0.02" value="1.0" oninput="updateBottomWidth(this.value)" class="w-full accent-indigo-500 h-1.5 bg-white/10 rounded-lg cursor-pointer" />
+          </div>
+
+          <!-- 하의 컬러 팔레트 -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">하의 컬러 선택</span>
+              <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer bg-white/5 px-2.5 py-1 rounded-full border border-white/10">
+                <span>커스텀</span>
+                <input type="color" id="bottom-color-picker" value="#2b3d54" onchange="setPartColor('bottom', this.value)" class="w-5 h-5 rounded-full cursor-pointer" />
+              </label>
+            </div>
+            <div class="grid grid-cols-7 gap-2" id="bottom-color-grid"></div>
+          </div>
+        </div>
+
+        <!-- 4. 신발 탭 -->
+        <div id="section-shoes" class="hidden space-y-4">
+          <div>
+            <span class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">슈즈 스타일 선택</span>
+            <div class="grid grid-cols-2 gap-2" id="shoe-style-grid"></div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">슈즈 컬러</span>
+              <input type="color" id="shoe-color-picker" value="#f1f5f9" onchange="setPartColor('shoe', this.value)" class="w-6 h-6 rounded-full cursor-pointer" />
+            </div>
+            <div class="grid grid-cols-7 gap-2" id="shoe-color-grid"></div>
+          </div>
+        </div>
+
+        <!-- 5. 추천 코디 룩북 탭 -->
+        <div id="section-presets" class="hidden space-y-3">
+          <p class="text-xs text-slate-400">원클릭으로 배태영에게 어울리는 베스트 코디 조합을 입혀보세요.</p>
+          <div class="grid grid-cols-1 gap-2.5" id="preset-grid"></div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 패션 데이터 및 컬러/소재 카탈로그 정의
+    // =========================================================================
+    const FASHION_COLORS = [
+      { name: '아이보리', hex: '#f3efe6' },
+      { name: '오트밀', hex: '#dfd7c8' },
+      { name: '크림 베이지', hex: '#d8c3a5' },
+      { name: '카멜 브라운', hex: '#9c6f44' },
+      { name: '다크 브라운', hex: '#4a3525' },
+      { name: '퓨어 화이트', hex: '#f8fafc' },
+      { name: '멜란지 그레이', hex: '#9ca3af' },
+      { name: '차콜 그레이', hex: '#374151' },
+      { name: '리얼 블랙', hex: '#18181b' },
+      { name: '딥 네이비', hex: '#1e293b' },
+      { name: '미드나잇 블루', hex: '#1d3557' },
+      { name: '연청 데님', hex: '#7ea1c4' },
+      { name: '중청 인디고', hex: '#3b5978' },
+      { name: '생지 인디고', hex: '#1c2b3d' },
+      { name: '올리브 카키', hex: '#4d5d42' },
+      { name: '세이지 그린', hex: '#7c9082' },
+      { name: '포레스트 그린', hex: '#1f4037' },
+      { name: '버건디 와인', hex: '#6b1d2f' },
+      { name: '더스티 핑크', hex: '#c98a92' },
+      { name: '버터 옐로우', hex: '#e9d38c' },
+      { name: '코발트 블루', hex: '#2563eb' }
+    ];
+
+    const TOP_STYLES = [
+      { id: 'cable_knit', name: '크루넥 케이블 니트', desc: '입체 꽈배기 짜임 라운드 니트', defaultFabric: 'knit', hasHood: false, sleeve: 'long', collar: 'crew' },
+      { id: 'halfzip_knit', name: '하프집업 카라 니트', desc: '트렌디한 집업 칼라 골지 니트', defaultFabric: 'rib_knit', hasHood: false, sleeve: 'long', collar: 'halfzip' },
+      { id: 'vneck_knit', name: '브이넥 오버 니트', desc: '이너티가 돋보이는 브이넥 핏', defaultFabric: 'knit', hasHood: false, sleeve: 'long', collar: 'vneck' },
+      { id: 'sweatshirt', name: '오버핏 헤비 맨투맨', desc: '탄탄한 쭈리 코튼 드롭숄더 스웻', defaultFabric: 'fleece', hasHood: false, sleeve: 'long', collar: 'crew' },
+      { id: 'raglan_mtm', name: '배색 레글런 맨투맨', desc: '소매 배색 포인트 캐주얼 맨투맨', defaultFabric: 'fleece', hasHood: false, sleeve: 'long', collar: 'raglan' },
+      { id: 'hoodie', name: '오버핏 후드티', desc: '입체 후드와 캥거루 포켓 디테일', defaultFabric: 'fleece', hasHood: true, sleeve: 'long', collar: 'hood' },
+      { id: 'zip_hoodie', name: '투웨이 집업 후드', desc: '중앙 지퍼 라인 & 후드 레이어드', defaultFabric: 'fleece', hasHood: true, sleeve: 'long', collar: 'ziphood' },
+      { id: 'box_tee', name: '헤비웨이트 반팔티', desc: '탄탄한 고밀도 면 박스핏 반팔', defaultFabric: 'cotton', hasHood: false, sleeve: 'short', collar: 'crew' },
+      { id: 'ringer_tee', name: '빈티지 링거 반팔', desc: '넥·소매 배색 파이핑 레트로 반팔', defaultFabric: 'cotton', hasHood: false, sleeve: 'short', collar: 'ringer' },
+      { id: 'oxford_shirt', name: '옥스포드 오버셔츠', desc: '단정한 칼라와 버튼업 셔츠 핏', defaultFabric: 'twill', hasHood: false, sleeve: 'long', collar: 'shirt' },
+      { id: 'varsity_jacket', name: '배태영 과잠 바시티', desc: '원본 사진 속 배색 바시티 자켓', defaultFabric: 'fleece', hasHood: true, sleeve: 'long', collar: 'varsity' }
+    ];
+
+    const BOTTOM_STYLES = [
+      { id: 'curved', name: '커브드 팬츠', desc: '무릎 바깥으로 둥글게 휘어지는 입체 실루엣', defaultFabric: 'denim' },
+      { id: 'straight', name: '스트레이트 팬츠', desc: '허벅지부터 밑단까지 깔끔하게 일자로 떨어지는 핏', defaultFabric: 'denim' },
+      { id: 'balloon', name: '벌룬 와이드 팬츠', desc: '무릎 통이 풍성하게 부풀고 밑단으로 좁아지는 핏', defaultFabric: 'twill' },
+      { id: 'cargo', name: '파라슈트 카고 팬츠', desc: '사이드 아웃포켓과 스트링 와이드 핏', defaultFabric: 'nylon' },
+      { id: 'sweatpants', name: '와이드 스웻 팬츠', desc: '편안하고 자연스럽게 주름지는 트레이닝 핏', defaultFabric: 'fleece' },
+      { id: 'track_pants', name: '삼선 트레이닝 팬츠', desc: '원본 착장 오마주 사이드 스트라이프 팬츠', defaultFabric: 'nylon' }
+    ];
+
+    const FABRICS = [
+      { id: 'knit', name: '케이블 울니트', rough: 0.92, bump: 0.045 },
+      { id: 'rib_knit', name: '골지 하찌니트', rough: 0.88, bump: 0.035 },
+      { id: 'fleece', name: '코튼 쭈리/기모', rough: 0.84, bump: 0.022 },
+      { id: 'cotton', name: '고밀도 코튼', rough: 0.78, bump: 0.015 },
+      { id: 'denim', name: '트윌 데님', rough: 0.82, bump: 0.03 },
+      { id: 'twill', name: '치노/코듀로이', rough: 0.80, bump: 0.028 },
+      { id: 'nylon', name: '바스락 나일론', rough: 0.42, bump: 0.014 }
+    ];
+
+    const SHOE_STYLES = [
+      { id: 'german', name: '독일군 스니커즈', desc: '스웨이드 토캡 클래식 스니커즈' },
+      { id: 'canvas', name: '캔버스 로우', desc: '깔끔한 화이트 토캡 단화' },
+      { id: 'chunky', name: '청키 어글리슈즈', desc: '볼드한 아웃솔 스트릿 슈즈' },
+      { id: 'loafer', name: '청키 페니 로퍼', desc: '남친룩 정석 레더 로퍼' },
+      { id: 'slides', name: '삼선 슬리퍼+흰양말', desc: '원본 사진 속 교실 찐현실 착장' }
+    ];
+
+    const LOOK_PRESETS = [
+      {
+        title: '캠퍼스 훈남 케이블 니트룩',
+        desc: '아이보리 케이블 니트 + 흰 이너티 + 중청 커브드 데님 + 독일군',
+        topStyle: 'cable_knit', topColor: '#f3efe6', topFabric: 'knit', topScale: 1.04,
+        innerOn: true, innerColor: '#ffffff', innerLen: 0.06,
+        bottomStyle: 'curved', bottomColor: '#3b5978', bottomFabric: 'denim', bottomWidth: 1.04,
+        shoeStyle: 'german', shoeColor: '#f8fafc', bg: 'studio'
+      },
+      {
+        title: '성수동 스트릿 커브드 룩',
+        desc: '차콜 오버 후드티 + 레이어드 티 + 연청 커브드 팬츠 + 청키슈즈',
+        topStyle: 'hoodie', topColor: '#374151', topFabric: 'fleece', topScale: 1.08,
+        innerOn: true, innerColor: '#f8fafc', innerLen: 0.07,
+        bottomStyle: 'curved', bottomColor: '#7ea1c4', bottomFabric: 'denim', bottomWidth: 1.08,
+        shoeStyle: 'chunky', shoeColor: '#e2e8f0', bg: 'street'
+      },
+      {
+        title: '아메카지 벌룬 치노 코디',
+        desc: '올리브 카키 하프집업 니트 + 크림 벌룬 팬츠 + 페니 로퍼',
+        topStyle: 'halfzip_knit', topColor: '#4d5d42', topFabric: 'rib_knit', topScale: 1.02,
+        innerOn: true, innerColor: '#f8fafc', innerLen: 0.045,
+        bottomStyle: 'balloon', bottomColor: '#dfd7c8', bottomFabric: 'twill', bottomWidth: 1.12,
+        shoeStyle: 'loafer', shoeColor: '#27201c', bg: 'studio'
+      },
+      {
+        title: '고프코어 파라슈트 카고 룩',
+        desc: '네이비 레글런 맨투맨 + 블랙 나일론 카고 팬츠 + 어글리슈즈',
+        topStyle: 'raglan_mtm', topColor: '#1e293b', topFabric: 'fleece', topScale: 1.06,
+        innerOn: true, innerColor: '#ffffff', innerLen: 0.065,
+        bottomStyle: 'cargo', bottomColor: '#18181b', bottomFabric: 'nylon', bottomWidth: 1.1,
+        shoeStyle: 'chunky', shoeColor: '#334155', bg: 'street'
+      },
+      {
+        title: '원본 사진 고증: 등교길 과잠 룩',
+        desc: '네이비/화이트 과잠 + 그레이 후드 + 삼선 트레이닝 + 삼선 슬리퍼',
+        topStyle: 'varsity_jacket', topColor: '#16213e', topFabric: 'fleece', topScale: 1.05,
+        innerOn: false, innerColor: '#ffffff', innerLen: 0.04,
+        bottomStyle: 'track_pants', bottomColor: '#141417', bottomFabric: 'nylon', bottomWidth: 0.96,
+        shoeStyle: 'slides', shoeColor: '#18181b', bg: 'classroom'
+      }
+    ];
+
+    // 현재 코디 상태 객체
+    const state = {
+      topStyle: 'cable_knit',
+      topColor: '#f3efe6',
+      topFabric: 'knit',
+      topScale: 1.03,
+      innerOn: true,
+      innerColor: '#f8fafc',
+      innerLen: 0.055,
+      bottomStyle: 'curved',
+      bottomColor: '#3b5978',
+      bottomFabric: 'denim',
+      bottomWidth: 1.02,
+      shoeStyle: 'german',
+      shoeColor: '#f8fafc',
+      bgTheme: 'classroom',
+      autoRotate: false
+    };
+
+    // =========================================================================
+    // 2. Canvas API 기반 절차적 리얼 원단 PBR 텍스처 생성기 (Bump / Roughness)
+    // =========================================================================
+    const textureCache = {};
+
+    function getFabricMaps(fabricId) {
+      if (textureCache[fabricId]) return textureCache[fabricId];
+
+      const size = 256;
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = size;
+      bumpCanvas.height = size;
+      const bCtx = bumpCanvas.getContext('2d');
+
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = size;
+      roughCanvas.height = size;
+      const rCtx = roughCanvas.getContext('2d');
+
+      // 기본 베이스 채우기
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, size, size);
+      rCtx.fillStyle = '#d0d0d0';
+      rCtx.fillRect(0, 0, size, size);
+
+      if (fabricId === 'knit') {
+        // 굵은 꽈배기 케이블 + 골지 짜임 패턴
+        for (let x = 0; x < size; x += 32) {
+          // 세로 골지 라인
+          bCtx.fillStyle = '#555555';
+          bCtx.fillRect(x, 0, 4, size);
+          // V자 니트 스티치
+          for (let y = 0; y < size; y += 12) {
+            bCtx.strokeStyle = '#d8d8d8';
+            bCtx.lineWidth = 3;
+            bCtx.beginPath();
+            bCtx.moveTo(x + 6, y);
+            bCtx.lineTo(x + 16, y + 8);
+            bCtx.lineTo(x + 26, y);
+            bCtx.stroke();
+
+            rCtx.strokeStyle = '#ffffff';
+            rCtx.lineWidth = 2;
+            rCtx.beginPath();
+            rCtx.moveTo(x + 6, y);
+            rCtx.lineTo(x + 16, y + 8);
+            rCtx.stroke();
+          }
+        }
+      } else if (fabricId === 'rib_knit') {
+        // 촘촘한 세로 하찌/골지 니트 결
+        for (let x = 0; x < size; x += 8) {
+          const grad = bCtx.createLinearGradient(x, 0, x + 8, 0);
+          grad.addColorStop(0, '#454545');
+          grad.addColorStop(0.5, '#e2e2e2');
+          grad.addColorStop(1, '#454545');
+          bCtx.fillStyle = grad;
+          bCtx.fillRect(x, 0, 8, size);
+        }
+      } else if (fabricId === 'denim') {
+        // 데님 대각선 트윌(Twill) 직조 + 슬럽 텍스처
+        bCtx.strokeStyle = '#a8a8a8';
+        bCtx.lineWidth = 1.5;
+        for (let i = -size; i < size * 2; i += 4) {
+          bCtx.beginPath();
+          bCtx.moveTo(i, 0);
+          bCtx.lineTo(i + size, size);
+          bCtx.stroke();
+        }
+        // 데님 미세 보풀 노이즈
+        for (let i = 0; i < 3500; i++) {
+          const nx = Math.random() * size;
+          const ny = Math.random() * size;
+          bCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.16)';
+          bCtx.fillRect(nx, ny, 2, 1);
+        }
+      } else if (fabricId === 'twill') {
+        // 치노 / 코듀로이 세로 골과 촘촘한 직조
+        for (let x = 0; x < size; x += 6) {
+          bCtx.fillStyle = x % 12 === 0 ? '#9c9c9c' : '#6c6c6c';
+          bCtx.fillRect(x, 0, 3, size);
+        }
+      } else if (fabricId === 'nylon') {
+        // 나일론 립스탑(Ripstop) 격자 마이크로 체크
+        bCtx.strokeStyle = '#9a9a9a';
+        bCtx.lineWidth = 1;
+        for (let i = 0; i < size; i += 8) {
+          bCtx.beginPath(); bCtx.moveTo(i, 0); bCtx.lineTo(i, size); bCtx.stroke();
+          bCtx.beginPath(); bCtx.moveTo(0, i); bCtx.lineTo(size, i); bCtx.stroke();
+        }
+        rCtx.fillStyle = '#757575';
+        rCtx.fillRect(0, 0, size, size);
+      } else {
+        // 코튼 플리스 / 고밀도 면 직조 노이즈
+        for (let i = 0; i < 6000; i++) {
+          const nx = Math.random() * size;
+          const ny = Math.random() * size;
+          bCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.14)';
+          bCtx.fillRect(nx, ny, 1.5, 1.5);
+        }
+      }
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.wrapS = THREE.RepeatWrapping;
+      bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(fabricId === 'knit' ? 5 : 8, fabricId === 'knit' ? 5 : 8);
+
+      const roughMap = new THREE.CanvasTexture(roughCanvas);
+      roughMap.wrapS = THREE.RepeatWrapping;
+      roughMap.wrapT = THREE.RepeatWrapping;
+      roughMap.repeat.set(6, 6);
+
+      textureCache[fabricId] = { bumpMap, roughMap };
+      return textureCache[fabricId];
+    }
+
+    // =========================================================================
+    // 3. Three.js 3D 씬, 조명, 카메라 및 실제 사진 기반 배태영 아바타 구축
+    // =========================================================================
+    let scene, camera, renderer, controls;
+    let avatarGroup, headGroup, topGroup, innerGroup, bottomGroup, shoeGroup;
+    let stageFloor, stageBackdrop;
+    let clock = new THREE.Clock();
+
+    function initThree() {
+      const container = document.getElementById('canvas-container');
+      const width = container.clientWidth || window.innerWidth;
+      const height = container.clientHeight || window.innerHeight;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#1a1d24');
+      scene.fog = new THREE.FogExp2('#1a1d24', 0.065);
+
+      camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
+      camera.position.set(0, 1.08, 3.35);
+
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        preserveDrawingBuffer: true, // 스크린샷 저장용 필수 설정
+        powerPreference: 'high-performance'
+      });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      // 마우스 및 아이패드 터치 OrbitControls
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 0.96, 0);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 1.35;
+      controls.maxDistance = 5.5;
+      controls.maxPolarAngle = Math.PI * 0.52;
+      controls.minPolarAngle = Math.PI * 0.15;
+      controls.enablePan = false;
+      controls.update();
+
+      // 스튜디오 3점 조명 (Key + Fill + Rim)으로 원단 요철 극대화
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.62);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0xfff9f0, 0.95);
+      keyLight.position.set(2.4, 4.2, 3.2);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 0.5;
+      keyLight.shadow.camera.far = 12;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.45);
+      fillLight.position.set(-2.8, 2.2, 1.8);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xc7d2fe, 0.55);
+      rimLight.position.set(0, 3.0, -3.0);
+      scene.add(rimLight);
+
+      // 무대 바닥 & 턴테이블 원형 플랫폼
+      buildStage();
+
+      // 3D 아바타 루트 그룹 생성
+      avatarGroup = new THREE.Group();
+      scene.add(avatarGroup);
+
+      buildAvatarBaseAndHead();
+      rebuildInnerTee();
+      rebuildTopGarment();
+      rebuildBottomGarment();
+      rebuildShoes();
+
+      window.addEventListener('resize', onWindowResize);
+      animate();
+    }
+
+    function buildStage() {
+      const floorGeo = new THREE.CircleGeometry(4.5, 64);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: '#252932',
+        roughness: 0.85,
+        metalness: 0.05
+      });
+      stageFloor = new THREE.Mesh(floorGeo, floorMat);
+      stageFloor.rotation.x = -Math.PI / 2;
+      stageFloor.receiveShadow = true;
+      scene.add(stageFloor);
+
+      // 턴테이블 링 디테일
+      const ringGeo = new THREE.RingGeometry(0.62, 0.65, 64);
+      const ringMat = new THREE.MeshBasicMaterial({ color: '#6366f1', side: THREE.DoubleSide, transparent: true, opacity: 0.45 });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.002;
+      scene.add(ring);
+    }
+
+    // =========================================================================
+    // 4. 업로드된 배태영 실제 얼굴 사진 텍스처 매핑 + 3D 입체 헤드/바디 구축
+    // =========================================================================
+    function buildAvatarBaseAndHead() {
+      headGroup = new THREE.Group();
+      avatarGroup.add(headGroup);
+
+      const skinMat = new THREE.MeshStandardMaterial({
+        color: '#e5b89b',
+        roughness: 0.62,
+        metalness: 0.02
+      });
+
+      // 목(Neck)
+      const neckGeo = new THREE.CylinderGeometry(0.052, 0.062, 0.14, 24);
+      const neck = new THREE.Mesh(neckGeo, skinMat);
+      neck.position.set(0, 1.54, 0.01);
+      neck.castShadow = true;
+      headGroup.add(neck);
+
+      // 기본 3D 입체 두상 (피부 톤 + 사진 텍스처)
+      const headGeo = new THREE.SphereGeometry(0.118, 36, 36);
+      headGeo.scale(0.92, 1.12, 0.98);
+      const headMesh = new THREE.Mesh(headGeo, skinMat);
+      headMesh.position.set(0, 1.69, 0.015);
+      headMesh.castShadow = true;
+      headGroup.add(headMesh);
+
+      // 귀 좌우
+      const earGeo = new THREE.SphereGeometry(0.024, 16, 16);
+      earGeo.scale(0.45, 1.1, 0.7);
+      const leftEar = new THREE.Mesh(earGeo, skinMat);
+      leftEar.position.set(-0.108, 1.68, 0.01);
+      const rightEar = new THREE.Mesh(earGeo, skinMat);
+      rightEar.position.set(0.108, 1.68, 0.01);
+      headGroup.add(leftEar, rightEar);
+
+      // 3D 숏컷 헤어 캡 (후면/측면 볼륨)
+      const hairMat = new THREE.MeshStandardMaterial({
+        color: '#1b1c20',
+        roughness: 0.85,
+        metalness: 0.05
+      });
+      const backHairGeo = new THREE.SphereGeometry(0.123, 32, 32, 0, Math.PI * 2, 0, Math.PI * 0.62);
+      backHairGeo.scale(0.95, 1.13, 1.02);
+      const backHair = new THREE.Mesh(backHairGeo, hairMat);
+      backHair.position.set(0, 1.70, 0.008);
+      backHair.rotation.x = -0.18;
+      headGroup.add(backHair);
+
+      // 업로드된 실제 배태영 사진(media-81AC0CCE-C4EB-44BA-BE30-A4031454A24E.png)을 크롭하여
+      // 앞면 3D 곡면 페이스 쉴드(Face Projection)에 고해상도로 매핑
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = 'media-81AC0CCE-C4EB-44BA-BE30-A4031454A24E.png';
+      img.onload = () => {
+        const faceCanvas = document.createElement('canvas');
+        faceCanvas.width = 512;
+        faceCanvas.height = 512;
+        const ctx = faceCanvas.getContext('2d');
+
+        // 원본 이미지에서 얼굴 및 헤어 영역 정밀 크롭 (상단 중앙 인물 두상 비율)
+        const sx = img.width * 0.365;
+        const sy = img.height * 0.002;
+        const sw = img.width * 0.245;
+        const sh = img.height * 0.165;
+
+        ctx.save();
+        // 부드러운 타원형 알파 마스크로 3D 두상과 자연스럽게 블렌딩
+        ctx.beginPath();
+        ctx.ellipse(256, 256, 225, 245, 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(img, sx, sy, sw, sh, 16, 8, 480, 496);
+        ctx.restore();
+
+        // 가장자리 페더링 그라데이션 마스크
+        const grad = ctx.createRadialGradient(256, 265, 150, 256, 265, 242);
+        grad.addColorStop(0, 'rgba(229, 184, 155, 0)');
+        grad.addColorStop(0.82, 'rgba(229, 184, 155, 0)');
+        grad.addColorStop(1, 'rgba(229, 184, 155, 1)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        const faceTex = new THREE.CanvasTexture(faceCanvas);
+        faceTex.encoding = THREE.sRGBEncoding;
+
+        // 앞면 곡면 페이스 패널
+        const facePatchGeo = new THREE.SphereGeometry(0.1205, 36, 36, -Math.PI * 0.34, Math.PI * 0.68, Math.PI * 0.12, Math.PI * 0.74);
+        facePatchGeo.scale(0.92, 1.12, 0.99);
+        const facePatchMat = new THREE.MeshStandardMaterial({
+          map: faceTex,
+          roughness: 0.58,
+          metalness: 0.02,
+          transparent: true
+        });
+        const facePatch = new THREE.Mesh(facePatchGeo, facePatchMat);
+        facePatch.rotation.y = Math.PI * 0.5;
+        facePatch.position.set(0, 1.693, 0.017);
+        headGroup.add(facePatch);
+      };
+
+      // 시그니처 얇은 메탈 둥근 안경테 3D 디테일 추가
+      const glassMat = new THREE.MeshStandardMaterial({ color: '#6b7280', metalness: 0.85, roughness: 0.25 });
+      const lensRingGeo = new THREE.TorusGeometry(0.024, 0.0018, 12, 32);
+      const leftRim = new THREE.Mesh(lensRingGeo, glassMat);
+      leftRim.position.set(-0.036, 1.695, 0.132);
+      leftRim.rotation.y = -0.15;
+      const rightRim = new THREE.Mesh(lensRingGeo, glassMat);
+      rightRim.position.set(0.036, 1.695, 0.132);
+      rightRim.rotation.y = 0.15;
+
+      const bridgeGeo = new THREE.CylinderGeometry(0.0015, 0.0015, 0.024, 8);
+      const bridge = new THREE.Mesh(bridgeGeo, glassMat);
+      bridge.rotation.z = Math.PI / 2;
+      bridge.position.set(0, 1.698, 0.135);
+      headGroup.add(leftRim, rightRim, bridge);
+
+      // 양손 (소매 끝에서 자연스럽게 나오는 손)
+      const handGeo = new THREE.SphereGeometry(0.036, 16, 16);
+      handGeo.scale(0.75, 1.25, 0.9);
+      const leftHand = new THREE.Mesh(handGeo, skinMat);
+      leftHand.position.set(-0.275, 0.87, 0.03);
+      leftHand.castShadow = true;
+      const rightHand = new THREE.Mesh(handGeo, skinMat);
+      rightHand.position.set(0.275, 0.87, 0.03);
+      rightHand.castShadow = true;
+      avatarGroup.add(leftHand, rightHand);
+    }
+
+    // =========================================================================
+    // 5. 레이어드 이너티 3D 지오메트리 생성 및 제어
+    // =========================================================================
+    function rebuildInnerTee() {
+      if (innerGroup) avatarGroup.remove(innerGroup);
+      innerGroup = new THREE.Group();
+      avatarGroup.add(innerGroup);
+
+      if (!state.innerOn) return;
+
+      const maps = getFabricMaps('cotton');
+      const mat = new THREE.MeshStandardMaterial({
+        color: state.innerColor,
+        roughness: 0.78,
+        bumpMap: maps.bumpMap,
+        bumpScale: 0.012
+      });
+
+      // 상의 밑단 아래로 자연스럽게 삐져나오는 레이어드 밑단 스커트 + 네크라인 이너
+      const hemHeight = 0.14 + state.innerLen;
+      const innerBodyGeo = new THREE.CylinderGeometry(0.168, 0.185, hemHeight, 32, 4, false);
+      innerBodyGeo.scale(1.18, 1, 0.76);
+      const innerBody = new THREE.Mesh(innerBodyGeo, mat);
+      innerBody.position.set(0, 0.95 - state.innerLen * 0.5, 0.005);
+      innerBody.castShadow = true;
+      innerGroup.add(innerBody);
+
+      // 목선 안쪽 크루넥 이너티 칼라
+      const neckInnerGeo = new THREE.TorusGeometry(0.068, 0.014, 14, 32);
+      const neckInner = new THREE.Mesh(neckInnerGeo, mat);
+      neckInner.rotation.x = Math.PI * 0.44;
+      neckInner.position.set(0, 1.485, 0.018);
+      innerGroup.add(neckInner);
+    }
+
+    // =========================================================================
+    // 6. 상의 (니트, 맨투맨, 후드티, 반팔, 셔츠, 과잠) 3D 메시 생성기
+    // =========================================================================
+    function createRibbedEdge(radiusTop, radiusBottom, height, scaleX, scaleZ, material) {
+      const geo = new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 32);
+      geo.scale(scaleX, 1, scaleZ);
+      return new THREE.Mesh(geo, material);
+    }
+
+    function rebuildTopGarment() {
+      if (topGroup) avatarGroup.remove(topGroup);
+      topGroup = new THREE.Group();
+      avatarGroup.add(topGroup);
+
+      const styleDef = TOP_STYLES.find(s => s.id === state.topStyle) || TOP_STYLES[0];
+      const fabricDef = FABRICS.find(f => f.id === state.topFabric) || FABRICS[0];
+      const maps = getFabricMaps(state.topFabric);
+
+      const mainMat = new THREE.MeshStandardMaterial({
+        color: state.topColor,
+        roughness: fabricDef.rough,
+        metalness: state.topFabric === 'nylon' ? 0.12 : 0.02,
+        bumpMap: maps.bumpMap,
+        bumpScale: fabricDef.bump
+      });
+
+      // 배색용 보조 머티리얼 (과잠 소매, 레글런 소매, 링거넥 등)
+      const contrastColor = state.topStyle === 'varsity_jacket' ? '#f3efe6' :
+                            (state.topColor === '#f3efe6' || state.topColor === '#f8fafc' ? '#1e293b' : '#f3efe6');
+      const contrastMat = new THREE.MeshStandardMaterial({
+        color: contrastColor,
+        roughness: fabricDef.rough,
+        bumpMap: maps.bumpMap,
+        bumpScale: fabricDef.bump
+      });
+
+      const s = state.topScale;
+
+      // 1) 몸통(Torso) 입체 주름 실루엣 (LatheGeometry로 자연스러운 오버핏 드레이프 구현)
+      const torsoPoints = [
+        new THREE.Vector2(0.155 * s, 0.0),   // 밑단 시보리 아래
+        new THREE.Vector2(0.172 * s, 0.05),  // 시보리 위 살짝 부푸는 블루종 핏
+        new THREE.Vector2(0.182 * s, 0.22),  // 허리/복부
+        new THREE.Vector2(0.194 * s, 0.42),  // 가슴
+        new THREE.Vector2(0.176 * s, 0.51),  // 어깨 라운드
+        new THREE.Vector2(0.078, 0.54)       // 네크라인
+      ];
+      const torsoGeo = new THREE.LatheGeometry(torsoPoints, 36);
+      torsoGeo.scale(1.18, 1.0, 0.76);
+      const torsoMesh = new THREE.Mesh(torsoGeo, mainMat);
+      torsoMesh.position.set(0, 0.955, 0.005);
+      torsoMesh.castShadow = true;
+      torsoMesh.receiveShadow = true;
+      topGroup.add(torsoMesh);
+
+      // 밑단 시보리(Ribbed Hem) 디테일
+      if (styleDef.sleeve === 'long' && styleDef.collar !== 'shirt') {
+        const hemRib = createRibbedEdge(0.168 * s, 0.156 * s, 0.052, 1.18, 0.76, mainMat);
+        hemRib.position.set(0, 0.975, 0.005);
+        topGroup.add(hemRib);
+      }
+
+      // 2) 양팔 소매 (긴팔 오버핏 vs 반팔 박스핏)
+      const isShort = styleDef.sleeve === 'short';
+      const sleeveMat = (styleDef.id === 'varsity_jacket' || styleDef.id === 'raglan_mtm') ? contrastMat : mainMat;
+
+      [-1, 1].forEach(side => {
+        const armGroup = new THREE.Group();
+        armGroup.position.set(side * 0.205 * s, 1.43, 0.005);
+        armGroup.rotation.z = side * 0.14;
+        armGroup.rotation.x = -0.05;
+
+        // 드롭 숄더 어깨 캡
+        const shoulderGeo = new THREE.SphereGeometry(0.072 * s, 20, 20);
+        const shoulder = new THREE.Mesh(shoulderGeo, sleeveMat);
+        shoulder.castShadow = true;
+        armGroup.add(shoulder);
+
+        if (isShort) {
+          // 반팔 소매
+          const shortGeo = new THREE.CylinderGeometry(0.068 * s, 0.064 * s, 0.22, 24);
+          const shortSleeve = new THREE.Mesh(shortGeo, sleeveMat);
+          shortSleeve.position.y = -0.11;
+          shortSleeve.castShadow = true;
+          armGroup.add(shortSleeve);
+
+          if (styleDef.collar === 'ringer') {
+            const cuffRing = new THREE.TorusGeometry(0.064 * s, 0.008, 12, 24);
+            const cuff = new THREE.Mesh(cuffRing, contrastMat);
+            cuff.rotation.x = Math.PI / 2;
+            cuff.position.y = -0.22;
+            armGroup.add(cuff);
+          }
+
+          // 반팔 아래로 드러나는 팔뚝
+          const skinMat = new THREE.MeshStandardMaterial({ color: '#e5b89b', roughness: 0.62 });
+          const forearmGeo = new THREE.CylinderGeometry(0.044, 0.034, 0.34, 20);
+          const forearm = new THREE.Mesh(forearmGeo, skinMat);
+          forearm.position.y = -0.38;
+          forearm.castShadow = true;
+          armGroup.add(forearm);
+        } else {
+          // 긴팔 오버핏 소매 + 손목 곱창 주름 + 시보리
+          const sleevePoints = [
+            new THREE.Vector2(0.044 * s, -0.52), // 손목 시보리
+            new THREE.Vector2(0.064 * s, -0.46), // 손목 위 풍성한 곱창 주름
+            new THREE.Vector2(0.060 * s, -0.34),
+            new THREE.Vector2(0.066 * s, -0.18),
+            new THREE.Vector2(0.071 * s, 0.0)    // 어깨
+          ];
+          const longGeo = new THREE.LatheGeometry(sleevePoints, 24);
+          const longSleeve = new THREE.Mesh(longGeo, sleeveMat);
+          longSleeve.castShadow = true;
+          armGroup.add(longSleeve);
+
+          // 손목 시보리 커프스
+          const cuffGeo = new THREE.CylinderGeometry(0.047 * s, 0.043 * s, 0.055, 20);
+          const cuff = new THREE.Mesh(cuffGeo, mainMat);
+          cuff.position.y = -0.50;
+          armGroup.add(cuff);
+        }
+
+        topGroup.add(armGroup);
+      });
+
+      // 3) 네크라인 & 후드 / 칼라 / 지퍼 특화 디테일
+      if (styleDef.collar === 'crew' || styleDef.collar === 'raglan' || styleDef.collar === 'ringer') {
+        const ribMat = styleDef.collar === 'ringer' ? contrastMat : mainMat;
+        const collarGeo = new THREE.TorusGeometry(0.082, 0.017, 16, 32);
+        const collar = new THREE.Mesh(collarGeo, ribMat);
+        collar.rotation.x = Math.PI * 0.43;
+        collar.position.set(0, 1.49, 0.014);
+        topGroup.add(collar);
+      } else if (styleDef.collar === 'vneck') {
+        // 브이넥 V자 립 디테일
+        [-1, 1].forEach(side => {
+          const vGeo = new THREE.BoxGeometry(0.018, 0.14, 0.02);
+          const vBar = new THREE.Mesh(vGeo, mainMat);
+          vBar.position.set(side * 0.038, 1.445, 0.132);
+          vBar.rotation.z = side * -0.45;
+          vBar.rotation.x = -0.25;
+          topGroup.add(vBar);
+        });
+      } else if (styleDef.collar === 'halfzip' || styleDef.collar === 'shirt') {
+        // 턴다운 셔츠/하프집업 카라
+        const collarGeo = new THREE.CylinderGeometry(0.095, 0.085, 0.055, 28, 1, true, Math.PI * 0.15, Math.PI * 1.7);
+        const collar = new THREE.Mesh(collarGeo, mainMat);
+        collar.position.set(0, 1.505, 0.01);
+        topGroup.add(collar);
+
+        if (styleDef.collar === 'halfzip') {
+          const zipMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.85, roughness: 0.2 });
+          const zipGeo = new THREE.BoxGeometry(0.012, 0.16, 0.012);
+          const zip = new THREE.Mesh(zipGeo, zipMat);
+          zip.position.set(0, 1.41, 0.142);
+          topGroup.add(zip);
+        }
+      }
+
+      // 후드티 / 집업 후드 / 과잠 후드 레이어드 입체 후드
+      if (styleDef.hasHood) {
+        const hoodMat = styleDef.id === 'varsity_jacket'
+          ? new THREE.MeshStandardMaterial({ color: '#b8bcc2', roughness: 0.85 })
+          : mainMat;
+
+        // 목을 감싸는 입체 후드 카울
+        const cowlGeo = new THREE.TorusGeometry(0.096, 0.032, 16, 32);
+        const cowl = new THREE.Mesh(cowlGeo, hoodMat);
+        cowl.rotation.x = Math.PI * 0.38;
+        cowl.position.set(0, 1.50, 0.005);
+        cowl.castShadow = true;
+        topGroup.add(cowl);
+
+        // 등 뒤로 자연스럽게 접힌 후드 모자 볼륨
+        const hoodBackGeo = new THREE.SphereGeometry(0.115, 24, 24);
+        hoodBackGeo.scale(1.12, 0.85, 0.72);
+        const hoodBack = new THREE.Mesh(hoodBackGeo, hoodMat);
+        hoodBack.position.set(0, 1.46, -0.115);
+        hoodBack.castShadow = true;
+        topGroup.add(hoodBack);
+
+        // 캥거루 포켓 (후드티)
+        if (styleDef.id === 'hoodie') {
+          const pocketGeo = new THREE.BoxGeometry(0.22 * s, 0.13, 0.035);
+          const pocket = new THREE.Mesh(pocketGeo, mainMat);
+          pocket.position.set(0, 1.07, 0.132 * s);
+          topGroup.add(pocket);
+        }
+      }
+
+      // 집업 / 과잠 중앙 여밈 및 단추/지퍼 디테일
+      if (styleDef.collar === 'ziphood' || styleDef.collar === 'varsity') {
+        const lineMat = new THREE.MeshStandardMaterial({
+          color: styleDef.collar === 'varsity' ? '#f8fafc' : '#94a3b8',
+          metalness: styleDef.collar === 'varsity' ? 0.1 : 0.8,
+          roughness: 0.3
+        });
+        const centerLineGeo = new THREE.BoxGeometry(0.01, 0.50, 0.012);
+        const centerLine = new THREE.Mesh(centerLineGeo, lineMat);
+        centerLine.position.set(0, 1.22, 0.145 * s);
+        topGroup.add(centerLine);
+
+        // 과잠 스냅 버튼 디테일
+        if (styleDef.collar === 'varsity') {
+          for (let i = 0; i < 5; i++) {
+            const btnGeo = new THREE.SphereGeometry(0.007, 12, 12);
+            const btn = new THREE.Mesh(btnGeo, lineMat);
+            btn.position.set(0, 1.02 + i * 0.095, 0.151 * s);
+            topGroup.add(btn);
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. 하의 (커브드 / 스트레이트 / 벌룬 / 카고 / 스웻팬츠) 3D 핏 지오메트리
+    // =========================================================================
+    function rebuildBottomGarment() {
+      if (bottomGroup) avatarGroup.remove(bottomGroup);
+      bottomGroup = new THREE.Group();
+      avatarGroup.add(bottomGroup);
+
+      const fabricDef = FABRICS.find(f => f.id === state.bottomFabric) || FABRICS[4];
+      const maps = getFabricMaps(state.bottomFabric);
+
+      const pantsMat = new THREE.MeshStandardMaterial({
+        color: state.bottomColor,
+        roughness: fabricDef.rough,
+        metalness: state.bottomFabric === 'nylon' ? 0.14 : 0.02,
+        bumpMap: maps.bumpMap,
+        bumpScale: fabricDef.bump
+      });
+
+      const w = state.bottomWidth;
+
+      // 골반/힙 블록
+      const hipGeo = new THREE.CylinderGeometry(0.165, 0.175, 0.19, 32);
+      hipGeo.scale(1.16, 1.0, 0.78);
+      const hipMesh = new THREE.Mesh(hipGeo, pantsMat);
+      hipMesh.position.set(0, 0.90, 0.005);
+      hipMesh.castShadow = true;
+      hipMesh.receiveShadow = true;
+      bottomGroup.add(hipMesh);
+
+      // 양쪽 다리 핏별 특화 3D 지오메트리 생성
+      [-1, 1].forEach(side => {
+        const legMesh = createLegByFit(side, state.bottomStyle, w, pantsMat);
+        legMesh.castShadow = true;
+        legMesh.receiveShadow = true;
+        bottomGroup.add(legMesh);
+
+        // 카고 팬츠 사이드 아웃포켓 디테일
+        if (state.bottomStyle === 'cargo') {
+          const pocketGeo = new THREE.BoxGeometry(0.032, 0.14, 0.11);
+          const pocket = new THREE.Mesh(pocketGeo, pantsMat);
+          pocket.position.set(side * (0.115 + 0.082 * w), 0.52, 0.01);
+          pocket.rotation.z = side * -0.04;
+          bottomGroup.add(pocket);
+        }
+
+        // 삼선 트레이닝 팬츠 사이드 스트라이프 디테일
+        if (state.bottomStyle === 'track_pants') {
+          const stripeMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.5 });
+          [-0.014, 0, 0.014].forEach(zOff => {
+            const stripeGeo = new THREE.BoxGeometry(0.006, 0.74, 0.006);
+            const stripe = new THREE.Mesh(stripeGeo, stripeMat);
+            stripe.position.set(side * (0.105 + 0.068 * w), 0.47, zOff);
+            bottomGroup.add(stripe);
+          });
+        }
+      });
+    }
+
+    /**
+     * 커브드 팬츠, 벌룬 팬츠, 스트레이트 팬츠의 입체 실루엣 차이를 극명하게 구현
+     */
+    function createLegByFit(side, fitType, widthScale, material) {
+      const segmentsY = 28;
+      const radialSegments = 28;
+      const legHeight = 0.78;
+      const baseX = side * 0.102;
+
+      // 높이별 반경 프로파일 & X/Z 중심축 커브 오프셋
+      const geo = new THREE.CylinderGeometry(1, 1, legHeight, radialSegments, segmentsY, false);
+      const pos = geo.attributes.position;
+
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i); // -legHeight/2 (발목) ~ +legHeight/2 (허벅지 상단)
+        const vz = pos.getZ(i);
+
+        // 정규화 높이 t: 0(밑단/발목) -> 0.5(무릎) -> 1.0(허벅지 상단)
+        const t = (vy + legHeight / 2) / legHeight;
+
+        let radiusX = 0.085;
+        let radiusZ = 0.088;
+        let curveOffsetX = 0;
+        let curveOffsetZ = 0;
+
+        if (fitType === 'curved') {
+          // 커브드 팬츠: 허벅지와 무릎 바깥쪽으로 크게 휘어지고(Banana Curve) 발목에서 안쪽으로 모이는 입체 핏
+          const kneeArc = Math.sin(t * Math.PI);
+          radiusX = (0.078 + kneeArc * 0.036) * widthScale;
+          radiusZ = (0.082 + kneeArc * 0.028) * widthScale;
+          curveOffsetX = side * kneeArc * 0.044; // 무릎 바깥쪽으로 둥글게 휘어지는 핵심 실루엣
+          curveOffsetZ = kneeArc * 0.018;        // 무릎 앞쪽 입체 다트 볼륨
+        } else if (fitType === 'balloon') {
+          // 벌룬 팬츠: 허벅지~무릎 아래까지 풍성하게 부풀고 밑단 테이퍼드로 좁아짐
+          const balloonArc = Math.sin(Math.pow(t, 0.78) * Math.PI);
+          radiusX = (0.068 + balloonArc * 0.052) * widthScale;
+          radiusZ = (0.072 + balloonArc * 0.048) * widthScale;
+          curveOffsetX = side * balloonArc * 0.018;
+        } else if (fitType === 'straight') {
+          // 스트레이트 팬츠: 허벅지부터 밑단까지 일자로 깔끔하게 떨어지는 핏
+          radiusX = (0.086 + t * 0.008) * widthScale;
+          radiusZ = (0.088 + t * 0.008) * widthScale;
+        } else if (fitType === 'cargo') {
+          // 파라슈트 카고: 와이드 스트레이트 + 무릎 아래 풍성한 주름
+          const parachute = Math.sin(t * Math.PI * 0.85);
+          radiusX = (0.088 + parachute * 0.026) * widthScale;
+          radiusZ = (0.092 + parachute * 0.026) * widthScale;
+        } else if (fitType === 'sweatpants' || fitType === 'track_pants') {
+          // 스웻/트레이닝 팬츠: 발목 시보리 조임 + 발목 위 곱창 주름
+          const cuffStack = t < 0.14 ? (t / 0.14) : 1.0;
+          radiusX = (0.058 + cuffStack * 0.032) * widthScale;
+          radiusZ = (0.060 + cuffStack * 0.032) * widthScale;
+        }
+
+        // 밑단 곱창 주름 미세 파동 (자연스러운 천 주름 표현)
+        const hemRipple = t < 0.22 ? Math.sin(t * 48) * 0.0035 : 0;
+
+        pos.setX(i, vx * (radiusX + hemRipple) + baseX + curveOffsetX);
+        pos.setZ(i, vz * (radiusZ + hemRipple) + curveOffsetZ + 0.006);
+      }
+
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.position.y = 0.46;
+      return mesh;
+    }
+
+    // =========================================================================
+    // 8. 신발 (독일군 / 캔버스 / 청키슈즈 / 로퍼 / 삼선 슬리퍼+흰양말)
+    // =========================================================================
+    function rebuildShoes() {
+      if (shoeGroup) avatarGroup.remove(shoeGroup);
+      shoeGroup = new THREE.Group();
+      avatarGroup.add(shoeGroup);
+
+      const upperMat = new THREE.MeshStandardMaterial({
+        color: state.shoeColor,
+        roughness: state.shoeStyle === 'loafer' ? 0.35 : 0.72,
+        metalness: state.shoeStyle === 'loafer' ? 0.15 : 0.02
+      });
+      const soleMat = new THREE.MeshStandardMaterial({
+        color: state.shoeStyle === 'german' ? '#b88a58' : (state.shoeStyle === 'loafer' ? '#18181b' : '#f1f5f9'),
+        roughness: 0.85
+      });
+      const sockMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.9 });
+
+      [-1, 1].forEach(side => {
+        const foot = new THREE.Group();
+        foot.position.set(side * 0.105, 0.04, 0.035);
+        foot.rotation.y = side * -0.08;
+
+        // 발목 양말
+        const sockGeo = new THREE.CylinderGeometry(0.042, 0.044, 0.09, 16);
+        const sock = new THREE.Mesh(sockGeo, sockMat);
+        sock.position.set(0, 0.04, -0.025);
+        foot.add(sock);
+
+        if (state.shoeStyle === 'slides') {
+          // 원본 사진 속 삼선 슬리퍼 + 흰양말 오마주
+          const slideSoleGeo = new THREE.BoxGeometry(0.095, 0.024, 0.23);
+          const slideSole = new THREE.Mesh(slideSoleGeo, upperMat);
+          slideSole.position.set(0, -0.024, 0.02);
+          slideSole.castShadow = true;
+          foot.add(slideSole);
+
+          // 흰 양말 발등
+          const sockFootGeo = new THREE.BoxGeometry(0.078, 0.045, 0.19);
+          const sockFoot = new THREE.Mesh(sockFootGeo, sockMat);
+          sockFoot.position.set(0, 0.006, 0.025);
+          foot.add(sockFoot);
+
+          // 슬리퍼 발등 스트랩 + 흰색 삼선
+          const strapGeo = new THREE.CylinderGeometry(0.046, 0.048, 0.085, 20, 1, false, 0, Math.PI);
+          strapGeo.rotateZ(Math.PI / 2);
+          strapGeo.rotateY(Math.PI / 2);
+          const strap = new THREE.Mesh(strapGeo, upperMat);
+          strap.position.set(0, 0.005, 0.035);
+          foot.add(strap);
+
+          const stripeMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 });
+          [-0.022, 0, 0.022].forEach(zS => {
+            const st = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.036, 0.01), stripeMat);
+            st.position.set(0, 0.02, 0.035 + zS);
+            foot.add(st);
+          });
+        } else {
+          // 스니커즈 / 로퍼 / 청키슈즈
+          const soleHeight = state.shoeStyle === 'chunky' ? 0.038 : 0.024;
+          const soleGeo = new THREE.BoxGeometry(0.096, soleHeight, 0.235);
+          const sole = new THREE.Mesh(soleGeo, soleMat);
+          sole.position.set(0, -0.022, 0.022);
+          sole.castShadow = true;
+          foot.add(sole);
+
+          const bodyGeo = new THREE.BoxGeometry(0.088, 0.055, 0.21);
+          const body = new THREE.Mesh(bodyGeo, upperMat);
+          body.position.set(0, 0.012, 0.015);
+          body.castShadow = true;
+          foot.add(body);
+
+          // 앞코 토캡 라운드
+          const toeGeo = new THREE.SphereGeometry(0.044, 16, 16);
+          toeGeo.scale(1.0, 0.65, 1.25);
+          const toeMat = state.shoeStyle === 'german'
+            ? new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.95 })
+            : upperMat;
+          const toe = new THREE.Mesh(toeGeo, toeMat);
+          toe.position.set(0, 0.008, 0.105);
+          foot.add(toe);
+        }
+
+        shoeGroup.add(foot);
+      });
+    }
+
+    // =========================================================================
+    // 9. UI 렌더링 & 인터랙션 컨트롤러
+    // =========================================================================
+    function initUI() {
+      // 상의 종류 카드
+      const topGrid = document.getElementById('top-style-grid');
+      topGrid.innerHTML = TOP_STYLES.map(item => `
+        <button onclick="selectTopStyle('${item.id}')" id="top-btn-${item.id}"
+          class="top-style-btn glass-card text-left p-2.5 rounded-xl flex flex-col justify-between ${state.topStyle === item.id ? 'active' : ''}">
+          <span class="text-xs font-bold text-white leading-snug">${item.name}</span>
+          <span class="text-[10px] text-slate-400 mt-0.5 line-clamp-1">${item.desc}</span>
+        </button>
+      `).join('');
+
+      // 상의 원단 버튼
+      const topFabGrid = document.getElementById('top-fabric-grid');
+      topFabGrid.innerHTML = FABRICS.map(fab => `
+        <button onclick="selectTopFabric('${fab.id}')" id="top-fab-${fab.id}"
+          class="top-fab-btn glass-card py-2 px-2 rounded-xl text-[11px] font-semibold text-center ${state.topFabric === fab.id ? 'active text-white' : 'text-slate-300'}">
+          ${fab.name}
+        </button>
+      `).join('');
+
+      // 하의 스타일 카드
+      const bottomGrid = document.getElementById('bottom-style-grid');
+      bottomGrid.innerHTML = BOTTOM_STYLES.map(item => `
+        <button onclick="selectBottomStyle('${item.id}')" id="bottom-btn-${item.id}"
+          class="bottom-style-btn glass-card text-left p-2.5 rounded-xl flex flex-col justify-between ${state.bottomStyle === item.id ? 'active' : ''}">
+          <span class="text-xs font-bold text-white">${item.name}</span>
+          <span class="text-[10px] text-slate-400 mt-0.5 leading-tight">${item.desc}</span>
+        </button>
+      `).join('');
+
+      // 하의 원단 버튼
+      const bottomFabGrid = document.getElementById('bottom-fabric-grid');
+      bottomFabGrid.innerHTML = FABRICS.slice(2).map(fab => `
+        <button onclick="selectBottomFabric('${fab.id}')" id="bottom-fab-${fab.id}"
+          class="bottom-fab-btn glass-card py-2 px-2 rounded-xl text-[11px] font-semibold text-center ${state.bottomFabric === fab.id ? 'active text-white' : 'text-slate-300'}">
+          ${fab.name}
+        </button>
+      `).join('');
+
+      // 신발 스타일 카드
+      const shoeGrid = document.getElementById('shoe-style-grid');
+      shoeGrid.innerHTML = SHOE_STYLES.map(item => `
+        <button onclick="selectShoeStyle('${item.id}')" id="shoe-btn-${item.id}"
+          class="shoe-style-btn glass-card text-left p-2.5 rounded-xl ${state.shoeStyle === item.id ? 'active' : ''}">
+          <div class="text-xs font-bold text-white">${item.name}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">${item.desc}</div>
+        </button>
+      `).join('');
+
+      // 컬러 팔레트 렌더링 (상의 / 이너 / 하의 / 신발)
+      renderColorSwatches('top-color-grid', 'top');
+      renderColorSwatches('inner-color-grid', 'inner');
+      renderColorSwatches('bottom-color-grid', 'bottom');
+      renderColorSwatches('shoe-color-grid', 'shoe');
+
+      // 추천 룩북 프리셋 렌더링
+      const presetGrid = document.getElementById('preset-grid');
+      presetGrid.innerHTML = LOOK_PRESETS.map((p, idx) => `
+        <button onclick="applyPreset(${idx})" class="glass-card text-left p-3.5 rounded-2xl flex items-center justify-between group">
+          <div class="pr-2">
+            <div class="text-xs font-extrabold text-white group-hover:text-indigo-300 transition">${p.title}</div>
+            <div class="text-[11px] text-slate-400 mt-1 leading-relaxed">${p.desc}</div>
+          </div>
+          <span class="shrink-0 px-2.5 py-1.5 rounded-xl bg-indigo-600/80 group-hover:bg-indigo-500 text-[11px] font-bold text-white">입히기</span>
+        </button>
+      `).join('');
+
+      syncUIState();
+    }
+
+    function renderColorSwatches(containerId, part) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = FASHION_COLORS.map(c => `
+        <button onclick="setPartColor('${part}', '${c.hex}')" title="${c.name}"
+          style="background-color: ${c.hex};"
+          class="w-8 h-8 rounded-full border-2 border-white/20 hover:scale-110 active:scale-95 transition shadow-md">
+        </button>
+      `).join('');
+    }
+
+    function switchTab(tabName) {
+      ['tops', 'inner', 'bottoms', 'shoes', 'presets'].forEach(t => {
+        document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          btn.classList.add('border-indigo-400', 'text-white', 'bg-white/5');
+          btn.classList.remove('border-transparent', 'text-slate-400');
+        } else {
+          btn.classList.remove('border-indigo-400', 'text-white', 'bg-white/5');
+          btn.classList.add('border-transparent', 'text-slate-400');
+        }
+      });
+    }
+
+    function selectTopStyle(id) {
+      state.topStyle = id;
+      const found = TOP_STYLES.find(s => s.id === id);
+      if (found) state.topFabric = found.defaultFabric;
+      rebuildTopGarment();
+      syncUIState();
+      showToast(`${found.name} 착용!`);
+    }
+
+    function selectTopFabric(fabId) {
+      state.topFabric = fabId;
+      rebuildTopGarment();
+      syncUIState();
+    }
+
+    function updateTopFitScale(val) {
+      state.topScale = parseFloat(val);
+      document.getElementById('top-fit-val').textContent = `오버핏 볼륨 (${state.topScale.toFixed(2)}x)`;
+      rebuildTopGarment();
+    }
+
+    function toggleInnerTee() {
+      state.innerOn = !state.innerOn;
+      rebuildInnerTee();
+      syncUIState();
+      showToast(state.innerOn ? '레이어드 이너티 ON' : '레이어드 이너티 OFF');
+    }
+
+    function updateInnerLength(val) {
+      state.innerLen = parseFloat(val);
+      const cm = Math.round(state.innerLen * 80);
+      document.getElementById('inner-length-label').textContent = `밑단 노출 (+${cm}cm)`;
+      rebuildInnerTee();
+    }
+
+    function selectBottomStyle(id) {
+      state.bottomStyle = id;
+      const found = BOTTOM_STYLES.find(b => b.id === id);
+      if (found) state.bottomFabric = found.defaultFabric;
+      rebuildBottomGarment();
+      syncUIState();
+      showToast(`${found.name} 피팅 완료!`);
+    }
+
+    function selectBottomFabric(fabId) {
+      state.bottomFabric = fabId;
+      rebuildBottomGarment();
+      syncUIState();
+    }
+
+    function updateBottomWidth(val) {
+      state.bottomWidth = parseFloat(val);
+      document.getElementById('bottom-width-val').textContent = `와이드 통 볼륨 (${state.bottomWidth.toFixed(2)}x)`;
+      rebuildBottomGarment();
+    }
+
+    function selectShoeStyle(id) {
+      state.shoeStyle = id;
+      rebuildShoes();
+      syncUIState();
+    }
+
+    function setPartColor(part, hex) {
+      if (part === 'top') {
+        state.topColor = hex;
+        document.getElementById('top-color-picker').value = hex;
+        rebuildTopGarment();
+      } else if (part === 'inner') {
+        state.innerColor = hex;
+        document.getElementById('inner-color-picker').value = hex;
+        rebuildInnerTee();
+      } else if (part === 'bottom') {
+        state.bottomColor = hex;
+        document.getElementById('bottom-color-picker').value = hex;
+        rebuildBottomGarment();
+      } else if (part === 'shoe') {
+        state.shoeColor = hex;
+        document.getElementById('shoe-color-picker').value = hex;
+        rebuildShoes();
+      }
+    }
+
+    function applyPreset(idx) {
+      const p = LOOK_PRESETS[idx];
+      Object.assign(state, {
+        topStyle: p.topStyle,
+        topColor: p.topColor,
+        topFabric: p.topFabric,
+        topScale: p.topScale,
+        innerOn: p.innerOn,
+        innerColor: p.innerColor,
+        innerLen: p.innerLen,
+        bottomStyle: p.bottomStyle,
+        bottomColor: p.bottomColor,
+        bottomFabric: p.bottomFabric,
+        bottomWidth: p.bottomWidth,
+        shoeStyle: p.shoeStyle,
+        shoeColor: p.shoeColor
+      });
+      setStageTheme(p.bg);
+      rebuildInnerTee();
+      rebuildTopGarment();
+      rebuildBottomGarment();
+      rebuildShoes();
+      syncUIState();
+      showToast(`✨ '${p.title}' 적용 완료!`);
+    }
+
+    function randomizeOutfit() {
+      const rand = arr => arr[Math.floor(Math.random() * arr.length)];
+      const top = rand(TOP_STYLES);
+      const bot = rand(BOTTOM_STYLES);
+      const shoe = rand(SHOE_STYLES);
+      state.topStyle = top.id;
+      state.topFabric = top.defaultFabric;
+      state.topColor = rand(FASHION_COLORS).hex;
+      state.innerOn = Math.random() > 0.25;
+      state.innerColor = Math.random() > 0.3 ? '#f8fafc' : rand(FASHION_COLORS).hex;
+      state.bottomStyle = bot.id;
+      state.bottomFabric = bot.defaultFabric;
+      state.bottomColor = rand(FASHION_COLORS).hex;
+      state.shoeStyle = shoe.id;
+      state.shoeColor = rand(FASHION_COLORS).hex;
+
+      rebuildInnerTee();
+      rebuildTopGarment();
+      rebuildBottomGarment();
+      rebuildShoes();
+      syncUIState();
+      showToast('🎲 랜덤 스타일링 완성!');
+    }
+
+    function syncUIState() {
+      document.querySelectorAll('.top-style-btn').forEach(b => b.classList.toggle('active', b.id === `top-btn-${state.topStyle}`));
+      document.querySelectorAll('.top-fab-btn').forEach(b => b.classList.toggle('active', b.id === `top-fab-${state.topFabric}`));
+      document.querySelectorAll('.bottom-style-btn').forEach(b => b.classList.toggle('active', b.id === `bottom-btn-${state.bottomStyle}`));
+      document.querySelectorAll('.bottom-fab-btn').forEach(b => b.classList.toggle('active', b.id === `bottom-fab-${state.bottomFabric}`));
+      document.querySelectorAll('.shoe-style-btn').forEach(b => b.classList.toggle('active', b.id === `shoe-btn-${state.shoeStyle}`));
+
+      const topObj = TOP_STYLES.find(s => s.id === state.topStyle);
+      const botObj = BOTTOM_STYLES.find(s => s.id === state.bottomStyle);
+      document.getElementById('current-top-label').textContent = topObj ? topObj.name : '';
+      document.getElementById('current-bottom-label').textContent = botObj ? botObj.name : '';
+      document.getElementById('outfit-summary-text').textContent = `${topObj?.name} · ${botObj?.name}`;
+
+      // 이너티 토글 스위치 UI 반영
+      const toggleBtn = document.getElementById('inner-toggle-btn');
+      const toggleKnob = document.getElementById('inner-toggle-knob');
+      if (state.innerOn) {
+        toggleBtn.classList.replace('bg-slate-600', 'bg-indigo-600');
+        toggleKnob.classList.add('translate-x-6');
+      } else {
+        toggleBtn.classList.replace('bg-indigo-600', 'bg-slate-600');
+        toggleKnob.classList.remove('translate-x-6');
+      }
+    }
+
+    // 배경 테마 전환 (교실 무드 / 화이트 룩북 / 다크 스트릿)
+    function setStageTheme(theme) {
+      state.bgTheme = theme;
+      if (theme === 'studio') {
+        scene.background = new THREE.Color('#e2e8f0');
+        scene.fog = new THREE.FogExp2('#e2e8f0', 0.05);
+        stageFloor.material.color.set('#cbd5e1');
+      } else if (theme === 'street') {
+        scene.background = new THREE.Color('#111318');
+        scene.fog = new THREE.FogExp2('#111318', 0.065);
+        stageFloor.material.color.set('#1e222b');
+      } else {
+        // 교실 분위기 따뜻한 톤
+        scene.background = new THREE.Color('#272924');
+        scene.fog = new THREE.FogExp2('#272924', 0.06);
+        stageFloor.material.color.set('#38362e');
+      }
+
+      document.querySelectorAll('.bg-theme-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white');
+        btn.classList.add('text-slate-300');
+      });
+      const activeBtn = document.getElementById(`bg-btn-${theme}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-indigo-600', 'text-white');
+        activeBtn.classList.remove('text-slate-300');
+      }
+    }
+
+    // 카메라 앵글 포커스 전환
+    function focusCamera(mode) {
+      if (mode === 'top') {
+        camera.position.set(0, 1.42, 1.95);
+        controls.target.set(0, 1.38, 0);
+      } else if (mode === 'bottom') {
+        camera.position.set(0.35, 0.62, 2.15);
+        controls.target.set(0, 0.48, 0);
+      } else {
+        camera.position.set(0, 1.08, 3.35);
+        controls.target.set(0, 0.96, 0);
+      }
+      controls.update();
+    }
+
+    function resetCamera() {
+      focusCamera('full');
+      showToast('정면 시점으로 초기화되었습니다.');
+    }
+
+    function toggleAutoRotate() {
+      state.autoRotate = !state.autoRotate;
+      controls.autoRotate = state.autoRotate;
+      controls.autoRotateSpeed = 2.4;
+      const btn = document.getElementById('btn-rotate');
+      btn.classList.toggle('active', state.autoRotate);
+      showToast(state.autoRotate ? '360° 턴테이블 회전 ON' : '턴테이블 회전 OFF');
+    }
+
+    // 현재 3D 코디 화보 스크린샷 PNG 저장
+    function captureLookbook() {
+      renderer.render(scene, camera);
+      const dataUrl = renderer.domElement.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.download = `배태영_코디화보_${Date.now()}.png`;
+      link.href = dataUrl;
+      link.click();
+      showToast('📸 코디 화보 이미지가 저장되었습니다!');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast-msg');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2000);
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('canvas-container');
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // 살아있는 모델처럼 미세한 자연 호흡 모션
+      if (avatarGroup) {
+        avatarGroup.position.y = Math.sin(t * 2.0) * 0.004;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      initThree();
+      initUI();
+    };
+  </script>
+</body>
+</html>
